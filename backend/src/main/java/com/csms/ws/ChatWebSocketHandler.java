@@ -115,6 +115,10 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             chatService.saveMessage(chatSessionId, "USER", session.getUserId(),
                     session.getUsername(), content, "TEXT");
             pushToAgent(chatSessionId, "USER", session.getUsername(), content);
+            // 同时告知用户消息已转人工，避免前端一直等待 AI 回复
+            String agentLabel = session.getAgentName() == null ? "人工客服" : "客服 " + session.getAgentName();
+            pushToUser(chatSessionId, "SYSTEM", "系统",
+                    "当前为人工服务，您的问题已转给" + agentLabel + "，请稍候");
         } else {
             // AI 处理（同步，实际可改为异步/SSE）
             String aiReply = agentService.chat(chatSessionId, session.getUserId(),

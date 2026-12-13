@@ -33,8 +33,10 @@
           </div>
         </div>
         <div v-if="waiting" class="msg-row left">
-          <div class="avatar"><span>智</span></div>
-          <div class="bubble ai typing">小智正在思考<span class="dot">...</span></div>
+          <div class="avatar"><span>{{ sessionStatus === 'HUMAN_SERVING' ? '客' : '智' }}</span></div>
+          <div class="bubble ai typing">
+            {{ sessionStatus === 'HUMAN_SERVING' ? '消息已转人工客服' : '小智正在思考' }}<span class="dot">...</span>
+          </div>
         </div>
       </div>
 
@@ -79,6 +81,7 @@ const waiting = ref(false)
 const msgArea = ref(null)
 
 let ws = null
+let waitTimer = null
 
 const sessionStatus = ref('AI_SERVING')
 const statusLabel = computed(() => ({
@@ -113,7 +116,14 @@ function connect() {
       connected.value = true
       ElMessage.success('已连接到客服系统')
     } else if (data.type === 'CHAT') {
+      clearWaitTimer()
       waiting.value = false
+      // 同步人工/AI 状态，让顶栏标签和等待提示跟着变
+      if (data.content && data.content.includes('已接入')) {
+        sessionStatus.value = 'HUMAN_SERVING'
+      } else if (data.content && data.content.includes('转回AI客服')) {
+        sessionStatus.value = 'AI_SERVING'
+      }
       messages.value.push({
         role: data.role,
         senderName: data.senderName,
@@ -127,10 +137,15 @@ function connect() {
 
   ws.onclose = () => {
     connected.value = false
+    clearWaitTimer()
     ElMessage.warning('连接已断开')
   }
 
   ws.onerror = () => ElMessage.error('WebSocket 连接失败')
+}
+
+function clearWaitTimer() {
+  if (waitTimer) { clearTimeout(waitTimer); waitTimer = null }
 }
 
 function sendMsg() {
@@ -141,6 +156,14 @@ function sendMsg() {
   waiting.value = true
   nextTick(scrollBottom)
   ws.send(JSON.stringify({ type: 'CHAT', content }))
+  // 兜底：120 秒仍未收到回复则解除等待，避免永久卡在“正在思考”
+  clearWaitTimer()
+  waitTimer = setTimeout(() => {
+    if (waiting.value) {
+      waiting.value = false
+      ElMessage.warning('暂未收到回复，可重试或稍后再发')
+    }
+  }, 120000)
 }
 
 function quickSend(text) {

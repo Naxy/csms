@@ -1,6 +1,7 @@
+# 离线联调 profile：H2 内存库 + 本地模拟模型，不依赖 Docker / PostgreSQL / 真实大模型
 spring:
   datasource:
-    url: jdbc:h2:mem:csms;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    url: jdbc:h2:mem:csms;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;NON_KEYWORDS=VALUE
     username: sa
     password:
     driver-class-name: org.h2.Driver
@@ -15,19 +16,20 @@ spring:
       data-locations: classpath:data-h2.sql
       encoding: UTF-8
 
+# H2 MODE=MySQL 下分页方言用 MYSQL
+csms:
+  db-type: MYSQL
+  ai:
+    # dev 固定走模拟模型，不受 .env 中 AI_MOCK 影响
+    mock: true
+    base-url: http://localhost:11434/v1
+    api-key: mock-key
+    model: mock-model
+
 # 关闭 MyBatis-Plus SQL 日志，避免 dev 下日志过多
 mybatis-plus:
   configuration:
     log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
-
-# mock 开关：true 时用本地规则引擎替代真实大模型
-csms:
-  ai:
-    mock: true
-    # 以下在 mock=true 时不会被调用，填占位值即可
-    base-url: http://localhost:11434
-    api-key: mock-key
-    model: mock-model
 
 logging:
   level:

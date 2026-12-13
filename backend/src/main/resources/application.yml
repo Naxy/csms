@@ -1,17 +1,24 @@
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
 
 spring:
   application:
     name: csms-backend
   datasource:
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:csms}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
-    username: ${DB_USER:root}
-    password: ${DB_PASSWORD:root}
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:csms}
+    username: ${DB_USER:csms}
+    password: ${DB_PASSWORD:csms123}
+    driver-class-name: org.postgresql.Driver
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     time-zone: Asia/Shanghai
+  # Docker 启动时自动建表 + 示例数据；幂等脚本（IF NOT EXISTS / ON CONFLICT DO NOTHING）
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema-postgres.sql
+      data-locations: classpath:data-postgres.sql
+      encoding: UTF-8
 
 mybatis-plus:
   mapper-locations: classpath:mapper/*.xml
@@ -20,9 +27,11 @@ mybatis-plus:
     map-underscore-to-camel-case: true
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 
-# AI 大模型配置（OpenAI 兼容接口）
+# AI 大模型配置（OpenAI 兼容接口），全部由 .env / 环境变量注入
 csms:
+  db-type: ${CSMS_DB_TYPE:POSTGRE_SQL}
   ai:
+    mock: ${AI_MOCK:false}
     base-url: ${AI_BASE_URL:https://api.openai.com}
     api-key: ${AI_API_KEY:sk-placeholder}
     model: ${AI_MODEL:gpt-4o-mini}

@@ -8,7 +8,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@ConditionalOnProperty(prefix = "csms.ai", name = "mock", havingValue = "true", matchIfMissing = true)
+// mock=false 或未配置时注册真实模型；mock=true 时由 MockModelConfig 注册模拟模型
+@ConditionalOnProperty(prefix = "csms.ai", name = "mock", havingValue = "false", matchIfMissing = true)
 public class AgentScopeConfig {
 
     @Value("${csms.ai.base-url}")

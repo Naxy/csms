@@ -1,30 +1,58 @@
-version: "3.9"
-
 services:
-  mysql:
-    image: mysql:8.0
-    container_name: csms-mysql
+  postgres:
+    image: postgres:16-alpine
+    container_name: csms-postgres
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: csms
-      MYSQL_CHARSET: utf8mb4
-      MYSQL_COLLATION: utf8mb4_unicode_ci
+      POSTGRES_DB: ${DB_NAME:-csms}
+      POSTGRES_USER: ${DB_USER:-csms}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-csms123}
+      TZ: Asia/Shanghai
     ports:
-      - "3306:3306"
+      - "${DB_PORT_HOST:-5432}:5432"
     volumes:
-      - csms-mysql-data:/var/lib/mysql
-      - ./backend/src/main/resources/sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    command: >
-      --character-set-server=utf8mb4
-      --collation-server=utf8mb4_unicode_ci
-      --default-authentication-plugin=mysql_native_password
+      - csms-pg-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-csms} -d ${DB_NAME:-csms}"]
       interval: 5s
       timeout: 5s
-      retries: 24
-      start_period: 20s
+      retries: 20
+      start_period: 10s
+
+  backend:
+    build:
+      context: ./backend
+    container_name: csms-backend
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      # 数据库：容器内固定走服务名 postgres:5432
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-csms}
+      DB_USER: ${DB_USER:-csms}
+      DB_PASSWORD: ${DB_PASSWORD:-csms123}
+      CSMS_DB_TYPE: POSTGRE_SQL
+      # 大模型（从 .env 注入）
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com}
+      AI_API_KEY: ${AI_API_KEY:-sk-placeholder}
+      AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+      AI_MOCK: ${AI_MOCK:-true}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: csms-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      - backend
 
 volumes:
-  csms-mysql-data:
+  csms-pg-data:

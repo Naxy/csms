@@ -27,7 +27,7 @@
 
     <!-- 表格 -->
     <el-card shadow="never" style="margin-top:16px">
-      <el-table :data="orders" v-loading="loading" stripe border>
+      <el-table :data="orders" v-loading="loading" stripe border @row-click="viewOrder" style="cursor:pointer">
         <el-table-column prop="orderNo" label="订单编号" width="200" />
         <el-table-column prop="username" label="用户" width="100" />
         <el-table-column prop="receiverName" label="收货人" width="100" />
@@ -43,6 +43,7 @@
         <el-table-column prop="createdAt" label="下单时间" width="160" />
         <el-table-column label="操作" width="260" fixed="right">
           <template #default="{ row }">
+            <div @click.stop style="display:inline-flex;gap:6px;flex-wrap:wrap">
             <el-button size="small" @click="viewOrder(row)">详情</el-button>
             <el-button
               v-if="row.status === 'PENDING_PAYMENT'"
@@ -64,6 +65,7 @@
               v-if="row.status === 'REFUNDING'"
               size="small" type="danger"
               @click="doTransition(row, 'REFUNDED')">完成退款</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>

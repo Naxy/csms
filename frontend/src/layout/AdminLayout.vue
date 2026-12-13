@@ -26,7 +26,7 @@
           <span>会话管理</span>
         </el-menu-item>
         <el-divider style="border-color:#333;margin:8px 0"/>
-        <el-menu-item @click="openUserChat">
+        <el-menu-item index="/user-chat">
           <el-icon><User /></el-icon>
           <span>模拟用户聊天</span>
         </el-menu-item>
@@ -47,9 +47,7 @@
 </template>
 
 <script setup>
-function openUserChat() {
-  window.open('/user-chat', '_blank')
-}
+// 菜单项通过 el-menu 的 router 模式跳转，无需手动处理
 </script>
 
 <style scoped>
